@@ -1,0 +1,68 @@
+import express from "express";
+import cors from "cors";
+import fetch from "node-fetch";
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const API_KEY = process.env.OPENAI_API_KEY;
+
+// Generar receta
+app.post("/api/receta", async (req, res) => {
+    try {
+        const { prompt } = req.body;
+
+        const r = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${API_KEY}`
+            },
+            body: JSON.stringify({
+                model: "gpt-4o-mini",
+                messages: [
+                    { role: "system", content: "Eres un maestro panadero profesional." },
+                    { role: "user", content: `Genera una receta detallada para: ${prompt}` }
+                ]
+            })
+        });
+
+        const data = await r.json();
+        res.json({ receta: data.choices[0].message.content });
+
+    } catch (e) {
+        res.status(500).json({ error: "Error generando receta" });
+    }
+});
+
+// Generar imagen
+app.post("/api/imagen", async (req, res) => {
+    try {
+        const { prompt } = req.body;
+
+        const r = await fetch("https://api.openai.com/v1/images/generations", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${API_KEY}`
+            },
+            body: JSON.stringify({
+                model: "gpt-image-1",
+                prompt: `Foto realista estilo food photography de: ${prompt}`,
+                size: "1024x1024"
+            })
+        });
+
+        const data = await r.json();
+        res.json({ imagen: data.data[0].url });
+
+    } catch (e) {
+        res.status(500).json({ error: "Error generando imagen" });
+    }
+});
+
+app.listen(3000, () => console.log("Servidor listo en puerto 3000"));
